@@ -1,0 +1,64 @@
+# Public demo: publishes map/index.html with its embedded SAMPLE snapshot only.
+# Manual trigger only. Nothing is published until someone runs it from the
+# Actions tab, and Pages must be enabled with source "GitHub Actions".
+name: Demo (GitHub Pages)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage demo
+        run: |
+          mkdir -p _site/vendor
+          cp map/index.html _site/index.html
+          cp -r map/vendor/. _site/vendor/
+
+      - name: Verify vendored checksums
+        run: cd _site/vendor && sha256sum -c SHA256SUMS
+
+      - name: Refuse external resource references
+        run: |
+          if grep -En '(src|href)[[:space:]]*=[[:space:]]*["'"'"']https?:' _site/index.html; then
+            echo "external resource reference found; refusing to publish"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Secret and topology scan (working tree)
+        run: |
+          python -m pip install -q "detect-secrets==1.5.0"
+          python scripts/secret_scan.py --repo . --mode working --out "$RUNNER_TEMP/scan"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

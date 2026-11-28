@@ -31,6 +31,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOCK = threading.Lock()
@@ -775,6 +776,32 @@ def traffic_loop(args):
 # --------------------------------------------------------------------------- HTTP
 
 
+VENDOR_DIR = os.path.join(HERE, "vendor")
+VENDOR_TYPES = {
+    ".js": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".woff2": "font/woff2",
+}
+
+
+def vendor_asset(rel):
+    """Return (bytes, content_type) for a file under map/vendor/, else None.
+
+    Only files inside VENDOR_DIR with an allowed extension are served.
+    Traversal (../) and symlinks that leave the directory resolve outside
+    the base and are refused.
+    """
+    base = os.path.realpath(VENDOR_DIR)
+    target = os.path.realpath(os.path.join(base, rel))
+    if not target.startswith(base + os.sep):
+        return None
+    ctype = VENDOR_TYPES.get(os.path.splitext(target)[1])
+    if ctype is None or not os.path.isfile(target):
+        return None
+    with open(target, "rb") as f:
+        return f.read(), ctype
+
+
 def make_handler(args):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -797,6 +824,12 @@ def make_handler(args):
                         self._send(200, f.read(), "text/html; charset=utf-8")
                 except FileNotFoundError:
                     self._send(404, "index.html not found next to the agent", "text/plain")
+            elif path.startswith("/vendor/"):
+                hit = vendor_asset(unquote(path[len("/vendor/"):]))
+                if hit is None:
+                    self._send(404, "not found", "text/plain")
+                else:
+                    self._send(200, hit[0], hit[1])
             elif path == "/healthz":
                 with LOCK:
                     backend = STATE.get("backend") or {}

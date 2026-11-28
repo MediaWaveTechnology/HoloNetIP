@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>MWT Holo Network Map</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <style>
 :root{--bg:#03070d;--cy:#5ad1ff;--cy2:#7fe3ff;--tx:#cfe9f5;--mut:#6f8fa3;--line:#143247;--panel:rgba(6,16,26,.82);--g:#2fe08a;--y:#f2c230;--r:#ff4d5a;--off:#3a4753}
 *{box-sizing:border-box}
@@ -192,14 +192,14 @@ table.ports td:first-child{color:var(--cy2);width:64px}
  <div id="err">WebGL isn't available in this browser, so the 3D map can't render.</div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/OrbitControls.js"></script>
+<script src="vendor/three/CopyShader.js"></script>
+<script src="vendor/three/LuminosityHighPassShader.js"></script>
+<script src="vendor/three/EffectComposer.js"></script>
+<script src="vendor/three/RenderPass.js"></script>
+<script src="vendor/three/ShaderPass.js"></script>
+<script src="vendor/three/UnrealBloomPass.js"></script>
 
 <script id="snapshot" type="application/json">
 {
@@ -531,7 +531,7 @@ function apply(d){
  $('srcBadge').textContent=d.source==='live'?'LIVE':'SNAPSHOT';
  $('srcBadge').className='badge '+(d.source==='live'?'b-live':'b-snap');
  $('net').textContent=d.network||'';
- $('scanAt').textContent='scan '+fmtDate(d.scanned_at)+(d.source==='live'?'':' · Sept 22 inventory');
+ $('scanAt').textContent=d.source==='live'?'scan '+fmtDate(d.scanned_at):'sample snapshot, not a live scan';
  const on=d.devices.filter(x=>x.status==='online').length,unk=d.devices.filter(x=>!x.approved).length;
  $('nOn').textContent=on;$('nOff').textContent=d.devices.length-on;$('nUnk').textContent=unk;
  const al=$('alerts');al.innerHTML='';
